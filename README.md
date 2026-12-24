@@ -26,9 +26,9 @@ edits these files by hand.
     }
 
 `closed` places are no longer offered for new plans. `paused` places are shut
-for now, or only between `from` and `until`, either of which may be missing. One that is shut today is listed under `unsure` as well,
-for apps that do not read `paused`. `unsure` places are kept,
-with a "check before you go". `hours` replace the published opening window, in
+for now, or only between `from` and `until`, either of which may be missing. One
+that is shut today is listed under `unsure` as well, for apps that do not read
+`paused`. `unsure` places are kept, with a "check before you go". `hours` replace the published opening window, in
 minutes after midnight.
 
 ## Licence
