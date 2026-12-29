@@ -36,7 +36,8 @@ minutes after midnight.
     alerts.json
 
 What is happening that a traveller should know, for the whole world in one
-file, rewritten every hour by `bot/alerts.py` (`.github/workflows/alerts.yml`):
+file, rewritten through the day by `bot/alerts.py` (`.github/workflows/alerts.yml`),
+when GitHub starts it:
 
     {
       "version": 1,
