@@ -1,0 +1,63 @@
+name: Alerts
+
+# Every hour, read the public feeds of disasters, official travel advice and
+# outbreaks and rewrite alerts.json when something changed (bot/alerts.py).
+# The Compasgo app reads it through the jsDelivr CDN.
+#
+# It runs here because a public repository's runs are free. No key, no secret:
+# the job's own token pushes to this repository and to nothing else.
+
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["bot/**", ".github/workflows/alerts.yml"]
+  pull_request:
+    paths: ["bot/**", ".github/workflows/alerts.yml"]
+
+permissions: {}
+
+concurrency:
+  group: alerts-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  alerts:
+    name: Disasters, advice and health
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: true
+          fetch-depth: 1
+
+      - name: The bot reads each source as it says
+        run: python3 bot/check_alerts.py
+
+      - name: Read the feeds
+        run: python3 bot/alerts.py
+
+      - name: Publish what changed
+        if: github.ref == 'refs/heads/main'
+        run: |
+          git add alerts.json
+          if git diff --cached --quiet; then echo "Nothing new."; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -q -m "Alerts at $(date -u +%FT%H:%MZ)"
+          # The nightly closures may be pushed at the same moment: catch up and try again.
+          for attempt in 1 2 3; do
+            if git push -q origin HEAD:main; then
+              curl -fsS -o /dev/null "https://purge.jsdelivr.net/gh/${GITHUB_REPOSITORY}@main/alerts.json" \
+                || echo "::warning::jsDelivr purge failed; it will refresh within 12 hours."
+              exit 0
+            fi
+            git fetch -q --deepen=20 origin main
+            git rebase -q origin/main || { git rebase --abort; exit 1; }
+          done
+          exit 1
